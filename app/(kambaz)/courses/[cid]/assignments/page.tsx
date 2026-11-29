@@ -1,20 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
+import * as client from "../../client";
 
 export default function Assignments() {
   const { cid } = useParams();
   const courseId = String(cid);
-  const allAssignments = useAssignmentsStore((state) => state.assignments);
+  const assignments = useAssignmentsStore((state) => state.assignments);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
   const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
-  const assignments = allAssignments.filter(
-    (assignment) => assignment.course === courseId,
-  );
+  useEffect(() => {
+    const load = async () => {
+      setAssignments(await client.findAssignmentsForCourse(courseId));
+    };
+    load();
+  }, [courseId]);
+  const onDeleteAssignment = async (assignmentId: string) => {
+    await client.deleteAssignment(assignmentId);
+    deleteAssignment(assignmentId);
+  };
   const [assignmentToDelete, setAssignmentToDelete] = useState<string | null>(null);
   const deleteTitle = assignments.find((a) => a._id === assignmentToDelete)?.title;
 
@@ -94,7 +103,7 @@ export default function Assignments() {
               <button
                 type="button"
                 onClick={() => {
-                  deleteAssignment(assignmentToDelete);
+                  onDeleteAssignment(assignmentToDelete);
                   setAssignmentToDelete(null);
                 }}
                 className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"

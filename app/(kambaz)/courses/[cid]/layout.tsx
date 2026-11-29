@@ -8,6 +8,7 @@ import Breadcrumb from "./Breadcrumb";
 import { useCoursesStore } from "../../store/coursesStore";
 import { useEnrollmentsStore } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
+import * as enrollmentsClient from "../../enrollments/client";
 
 export default function CoursesLayout({
     children,
@@ -22,8 +23,20 @@ export default function CoursesLayout({
     const router = useRouter();
     const { currentUser } = useAccountContext();
     const enrollments = useEnrollmentsStore((state) => state.enrollments);
+    const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
+    const [enrollmentsLoaded, setEnrollmentsLoaded] = useState(false);
+
+    useEffect(() => {
+        if (!currentUser) return;
+        enrollmentsClient.findEnrollmentsForUser().then((serverEnrollments) => {
+            setEnrollments(serverEnrollments);
+            setEnrollmentsLoaded(true);
+        });
+    }, [currentUser, setEnrollments]);
+
     const blocked =
         !!currentUser &&
+        enrollmentsLoaded &&
         !enrollments.some(
             (e) => e.user === currentUser._id && e.course === courseId,
         );
@@ -32,7 +45,7 @@ export default function CoursesLayout({
         if (blocked) router.replace("/dashboard");
     }, [blocked, router]);
 
-    if (blocked) return null;
+    if (blocked || (currentUser && !enrollmentsLoaded)) return null;
 
     return (
         <div id="wd-courses">

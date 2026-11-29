@@ -1,26 +1,59 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Module from "./Module";
 import Lesson from "./Lesson";
 import ModuleControlButtons from "./ModuleControlButtons";
 import ModulesControls from "./ModulesControls";
-import { useModulesStore } from "../../../store/modulesStore";
+import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
+import * as client from "../../client";
 
 export default function Modules() {
     const { cid } = useParams();
-    const allModules = useModulesStore((state) => state.modules);
+    const courseId = cid as string;
+    const [moduleName, setModuleName] = useState("");
+    const modules = useModulesStore((state) => state.modules);
+    const setModules = useModulesStore((state) => state.setModules);
+    const addModule = useModulesStore((state) => state.addModule);
+    const deleteModule = useModulesStore((state) => state.deleteModule);
     const updateModule = useModulesStore((state) => state.updateModule);
-    const modules = allModules.filter((module) => module.course === cid);
+    useEffect(() => {
+        const load = async () => {
+            setModules(await client.findModulesForCourse(courseId));
+        };
+        load();
+    }, [courseId]);
+    const onAddModule = async () => {
+        const created = await client.createModuleForCourse(courseId, {
+            name: moduleName,
+        });
+        addModule(created);
+    };
+    const onRemoveModule = async (moduleId: string) => {
+        await client.deleteModule(moduleId);
+        deleteModule(moduleId);
+    };
+    const onUpdateModule = async (module: CourseModule) => {
+        const saved = await client.updateModule(module);
+        updateModule(saved);
+    };
     return (
         <div>
-            <ModulesControls />
+            <ModulesControls
+                moduleName={moduleName}
+                setModuleName={setModuleName}
+                addModule={onAddModule}
+            />
             <ul id="wd-modules" className="m-0 list-none p-0">
                 {modules.map((module) => (
                     <Module
                         key={module._id}
                         controls={
-                            <ModuleControlButtons moduleId={module._id} />
+                            <ModuleControlButtons
+                                moduleId={module._id}
+                                deleteModule={onRemoveModule}
+                            />
                         }
                         title={
                         module.editing ? (
@@ -30,7 +63,7 @@ export default function Modules() {
                                 onChange={(e) => updateModule({ ...module, name: e.target.value })}
                                 onKeyDown={(e) => {
                                     if (e.key === "Enter") {
-                                        updateModule({ ...module, editing: false });
+                                        onUpdateModule({ ...module, editing: false });
                                     }
                                 }}
                             />

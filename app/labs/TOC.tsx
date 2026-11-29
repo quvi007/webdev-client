@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import "@/app/labs/lab2/tailwind/utilities.css";
 
 const LINKS = [
   { href: "/labs", id: "wd-home-link", label: "Home", match: (p: string) => p === "/labs" },
@@ -29,14 +30,41 @@ export default function TOC() {
     <div id="wd-toc">
       <h2>Mehbubul Hasan Al-Quvi</h2>
       <p><i>Seize the day!</i></p>
-      <a
-        href="https://github.com/quvi007/webdev-client"
-        id="wd-github"
-        target="_blank"
-        rel="noreferrer"
-      >
-        GitHub repository
-      </a>
+      <ul className="my-2 flex list-none flex-col gap-1 p-0">
+        <li>
+          <a
+            href="https://github.com/quvi007/webdev-client"
+            id="wd-github"
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 underline hover:text-blue-800"
+          >
+            GitHub repository (Next.js)
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://github.com/quvi007/webdev-server"
+            id="wd-github-node-server-repo"
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 underline hover:text-blue-800"
+          >
+            GitHub repository (Node server)
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://webdev-server-iyub.onrender.com"
+            id="wd-render-root-url"
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 underline hover:text-blue-800"
+          >
+            Render server (root URL)
+          </a>
+        </li>
+      </ul>
       <ul>
         {LINKS.map((link) => {
           const active = link.match(pathname);
