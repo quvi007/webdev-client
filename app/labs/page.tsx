@@ -22,7 +22,19 @@ export default function Labs() {
           <Link href="/labs/lab5">Lab 5: Next.js Fundamentals</Link>
         </li>
         <li>
+          <Link href="/labs/lab6">Lab 6: MongoDB</Link>
+        </li>
+        <li>
           <Link href="/">Kambaz</Link>
+        </li>
+        <li>
+          <Link href="/dashboard">Kambaz Dashboard</Link>
+        </li>
+        <li>
+          <Link href="/account/signin">Kambaz Sign in</Link>
+        </li>
+        <li>
+          <Link href="/account/users">Kambaz Users</Link>
         </li>
         <li>
           <a
