@@ -5,17 +5,23 @@ import { useRouter } from "next/navigation";
 import { useAccountContext, type User } from "../AccountContext";
 import * as client from "../client";
 
+const ROLE_LABELS: Record<string, string> = {
+  FACULTY: "Faculty",
+  STUDENT: "Student",
+  ADMIN: "Admin",
+  TA: "TA",
+  USER: "User",
+};
+
 export default function Profile() {
-  const [profile, setProfile] = useState<User | null>(null);
   const { currentUser, setCurrentUser } = useAccountContext();
   const router = useRouter();
+  // The form edits a copy of the signed-in user. Session has already loaded
+  // the user before this page renders, so the copy can start from it.
+  const [profile, setProfile] = useState<User | null>(currentUser);
 
   useEffect(() => {
-    if (!currentUser) {
-      router.push("/account/signin");
-      return;
-    }
-    setProfile(currentUser);
+    if (!currentUser) router.push("/account/signin");
   }, [currentUser, router]);
 
   const updateProfile = async () => {
@@ -24,7 +30,10 @@ export default function Profile() {
     setCurrentUser(user);
   };
 
-  const signout = () => {
+  const signout = async () => {
+    // End the session on the server too; otherwise the session cookie is
+    // still valid and a page refresh signs the user straight back in.
+    await client.signout();
     setCurrentUser(null);
     router.push("/account/signin");
   };
@@ -70,18 +79,14 @@ export default function Profile() {
         value={profile.email ?? ""}
         onChange={(e) => setProfile({ ...profile, email: e.target.value })}
       />
-      <select
+      {/* Role is chosen at sign up and can't be changed here. */}
+      <div
         id="wd-role"
-        className="mb-2 w-full rounded border border-neutral-300 bg-white px-3 py-2"
-        value={profile.role ?? ""}
-        onChange={(e) => setProfile({ ...profile, role: e.target.value })}
+        className="mb-2 w-full rounded border border-neutral-200 bg-neutral-100 px-3 py-2 text-neutral-600"
+        title="Your role is set when you sign up"
       >
-        <option value="USER">User</option>
-        <option value="ADMIN">Admin</option>
-        <option value="FACULTY">Faculty</option>
-        <option value="STUDENT">Student</option>
-        <option value="TA">TA</option>
-      </select>
+        Role: {ROLE_LABELS[profile.role] ?? profile.role}
+      </div>
       <button
         type="button"
         onClick={updateProfile}

@@ -18,7 +18,7 @@ export type Course = {
 const emptyCourse: Course = {
   _id: "0",
   name: "New Course",
-  number: "New Number",
+  number: "", // the New Course form doesn't ask for a number
   startDate: "2023-09-10",
   endDate: "2023-12-15",
   term: "Fall 2023",

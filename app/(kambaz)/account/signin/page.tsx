@@ -11,27 +11,50 @@ export default function Signin() {
     username: "",
     password: "",
   });
+  const [error, setError] = useState<string | null>(null);
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
   const signin = async () => {
-    const user = await client.signin(credentials);
-    if (!user) return;
-    setCurrentUser(user);
-    router.push("/account/profile");
+    if (!credentials.username.trim() || !credentials.password) {
+      setError("Enter your username and password.");
+      return;
+    }
+    try {
+      const user = await client.signin(credentials);
+      if (!user) return;
+      setCurrentUser(user);
+      router.push("/account/profile");
+    } catch {
+      // The server answers 401 for a wrong username or password. Don't say
+      // which one was wrong: that would tell an attacker a username exists.
+      setError("Invalid Credentials");
+    }
+  };
+
+  // Typing again clears the old warning.
+  const update = (field: "username" | "password", value: string) => {
+    setCredentials({ ...credentials, [field]: value });
+    setError(null);
   };
 
   return (
-    <div id="wd-signin-screen" className="max-w-sm">
+    // A <form> lets Enter submit; preventDefault stops the page reload.
+    <form
+      id="wd-signin-screen"
+      className="max-w-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        signin();
+      }}
+    >
       <h1 className="mb-3 text-2xl font-semibold">Sign in</h1>
       <input
         placeholder="username"
         id="wd-username"
         className="mb-2 w-full rounded border border-neutral-300 px-3 py-2"
         value={credentials.username}
-        onChange={(e) =>
-          setCredentials({ ...credentials, username: e.target.value })
-        }
+        onChange={(e) => update("username", e.target.value)}
       />
       <input
         placeholder="password"
@@ -39,13 +62,15 @@ export default function Signin() {
         id="wd-password"
         className="mb-2 w-full rounded border border-neutral-300 px-3 py-2"
         value={credentials.password}
-        onChange={(e) =>
-          setCredentials({ ...credentials, password: e.target.value })
-        }
+        onChange={(e) => update("password", e.target.value)}
       />
+      {error && (
+        <p id="wd-signin-error" role="alert" className="mb-2 text-sm text-red-600">
+          {error}
+        </p>
+      )}
       <button
-        type="button"
-        onClick={signin}
+        type="submit"
         id="wd-signin-btn"
         className="mb-2 block w-full rounded bg-blue-600 px-3 py-2 text-center text-white"
       >
@@ -54,6 +79,6 @@ export default function Signin() {
       <Link href="/account/signup" id="wd-signup-link">
         Sign up
       </Link>
-    </div>
+    </form>
   );
 }

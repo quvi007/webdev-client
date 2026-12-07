@@ -6,6 +6,7 @@ import { FaPencil } from "react-icons/fa6";
 import { IoCloseSharp } from "react-icons/io5";
 import * as client from "../../../account/client";
 import type { User } from "../../../account/users/page";
+import { useAccountContext } from "../../../account/AccountContext";
 
 export default function PeopleDetails({
   uid,
@@ -17,14 +18,22 @@ export default function PeopleDetails({
   const [user, setUser] = useState<Partial<User>>({});
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
+  // Same rule as the server: only faculty and admins manage other people.
+  const { currentUser } = useAccountContext();
+  const canManage = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
 
-  const fetchUser = async () => {
+  useEffect(() => {
     if (!uid) return;
-    const next = await client.findUserById(uid);
-    setUser(next ?? {});
-    setName(`${next?.firstName ?? ""} ${next?.lastName ?? ""}`.trim());
-  };
-  useEffect(() => { if (uid) void fetchUser(); }, [uid]);
+    let ignore = false;
+    client.findUserById(uid).then((next) => {
+      if (ignore) return;
+      setUser(next ?? {});
+      setName(`${next?.firstName ?? ""} ${next?.lastName ?? ""}`.trim());
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [uid]);
   if (!uid) return null;
 
   const saveUser = async () => {
@@ -51,14 +60,14 @@ export default function PeopleDetails({
       </div>
       <hr />
       <div className="text-lg text-red-700">
-        {!editing && (
+        {canManage && !editing && (
           <FaPencil onClick={() => setEditing(true)} className="wd-edit float-end mt-2 cursor-pointer text-base" />
         )}
         {editing && (
           <FaCheck onClick={() => void saveUser()} className="wd-save float-end me-2 mt-2 cursor-pointer text-base" />
         )}
         {!editing && (
-          <div onClick={() => setEditing(true)} className="wd-name">
+          <div onClick={() => canManage && setEditing(true)} className="wd-name">
             {user.firstName} {user.lastName}
           </div>
         )}
@@ -93,9 +102,11 @@ export default function PeopleDetails({
       <br />
       <b>Total Activity:</b> <span className="wd-total-activity">{user.totalActivity}</span>
       <hr />
-      <button onClick={() => deleteUser(uid)} type="button" className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white">
-        Delete
-      </button>
+      {canManage && (
+        <button onClick={() => deleteUser(uid)} type="button" className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white">
+          Delete
+        </button>
+      )}
       <button onClick={onClose} type="button" className="wd-cancel float-end me-2 rounded bg-neutral-200 px-3 py-1 text-sm">
         Cancel
       </button>

@@ -35,6 +35,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Only faculty create/edit course content (courses, modules, assignments,
+// quizzes). The server enforces the same rule; this just hides the buttons.
+export function useIsFaculty() {
+  const { currentUser } = useAccountContext();
+  return currentUser?.role === "FACULTY";
+}
+
 export function useAccountContext() {
   const value = useContext(AccountContext);
   if (!value) {

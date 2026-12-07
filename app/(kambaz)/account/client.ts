@@ -9,14 +9,20 @@ export const signin = async (credentials: { username: string; password: string }
   );
   return response.data;
 };
-export const signup = async (user: { username: string; password: string }) => {
+export type SignupRole = "FACULTY" | "STUDENT";
+export const signup = async (user: {
+  username: string;
+  password: string;
+  role: SignupRole;
+}) => {
   const response = await axiosWithCredentials.post(
     `${USERS_API}/signup`,
     user,
   );
   return response.data;
 };
-export const updateUser = async (user: any) => {
+// Any user fields to change; _id says which user.
+export const updateUser = async (user: { _id?: string; [field: string]: unknown }) => {
   const response = await axiosWithCredentials.put(
     `${USERS_API}/${user._id}`,
     user,
@@ -47,7 +53,7 @@ export const findUsersByPartialName = async (name: string) => {
   const response = await axios.get(`${USERS_API}?name=${name}`);
   return response.data;
 };
-export const createUser = async (user: any) => {
+export const createUser = async (user: Record<string, unknown>) => {
   const response = await axios.post(`${USERS_API}`, user);
   return response.data;
 };
@@ -56,6 +62,6 @@ export const findUserById = async (id: string) => {
   return response.data;
 };
 export const deleteUser = async (userId: string) => {
-  const response = await axios.delete(`${USERS_API}/${userId}`);
+  const response = await axiosWithCredentials.delete(`${USERS_API}/${userId}`);
   return response.data;
 };

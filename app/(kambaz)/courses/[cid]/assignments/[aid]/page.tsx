@@ -8,6 +8,7 @@ import {
   type Assignment,
 } from "../../../../store/assignmentsStore";
 import * as client from "../../../client";
+import { useIsFaculty } from "../../../../account/AccountContext";
 
 export default function AssignmentEditor() {
   const params = useParams();
@@ -15,6 +16,8 @@ export default function AssignmentEditor() {
   const aid = String(params.aid);
   const isNew = aid === "new";
   const router = useRouter();
+  // Students can open an assignment but only see it read-only.
+  const isFaculty = useIsFaculty();
   const existing = useAssignmentsStore((state) =>
     state.assignments.find((a) => a._id === aid),
   );
@@ -66,6 +69,15 @@ export default function AssignmentEditor() {
     router.push(listUrl);
   };
 
+  if (isNew && !isFaculty) {
+    return (
+      <div id="wd-assignments-editor">
+        <p>Only faculty can create assignments.</p>
+        <Link href={listUrl}>Back to Assignments</Link>
+      </div>
+    );
+  }
+
   if (!isNew && !found) {
     if (!loaded) return null;
     return (
@@ -78,6 +90,8 @@ export default function AssignmentEditor() {
 
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
+      {/* A disabled <fieldset> disables every input inside it at once. */}
+      <fieldset disabled={!isFaculty} className="m-0 min-w-0 border-0 p-0">
       <label htmlFor="wd-name" className="mb-1 block text-sm font-medium">
         Assignment Name
       </label>
@@ -284,6 +298,7 @@ export default function AssignmentEditor() {
           </tr>
         </tbody>
       </table>
+      </fieldset>
       <br />
       <div className="flex justify-end gap-2 border-t border-neutral-300 pt-4">
         <Link
@@ -291,16 +306,18 @@ export default function AssignmentEditor() {
           id="wd-cancel"
           className="rounded border border-neutral-300 bg-neutral-100 px-4 py-2 text-sm text-neutral-900 no-underline"
         >
-          Cancel
+          {isFaculty ? "Cancel" : "Back"}
         </Link>{" "}
-        <button
-          type="button"
-          onClick={save}
-          id="wd-save"
-          className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white"
-        >
-          Save
-        </button>
+        {isFaculty && (
+          <button
+            type="button"
+            onClick={save}
+            id="wd-save"
+            className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white"
+          >
+            Save
+          </button>
+        )}
       </div>
     </div>
   );

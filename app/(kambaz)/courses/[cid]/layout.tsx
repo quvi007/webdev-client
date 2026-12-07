@@ -5,10 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import { useCoursesStore, type Course } from "../../store/coursesStore";
 import { useEnrollmentsStore } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
 import * as enrollmentsClient from "../../enrollments/client";
+import * as coursesClient from "../client";
 
 export default function CoursesLayout({
     children,
@@ -18,7 +19,11 @@ export default function CoursesLayout({
     const { cid } = useParams();
     const courseId = typeof cid === "string" ? cid : "";
     const courses = useCoursesStore((state) => state.courses);
-    const course = courses.find((c) => c._id === courseId);
+    const storedCourse = courses.find((c) => c._id === courseId);
+    // The courses store is filled by the Dashboard. After a page refresh
+    // inside a course it's empty, so fetch this one course ourselves.
+    const [fetchedCourse, setFetchedCourse] = useState<Course | undefined>();
+    const course = storedCourse ?? (fetchedCourse?._id === courseId ? fetchedCourse : undefined);
     const [showCourseNav, setShowCourseNav] = useState(true);
     const router = useRouter();
     const { currentUser } = useAccountContext();
@@ -33,6 +38,17 @@ export default function CoursesLayout({
             setEnrollmentsLoaded(true);
         });
     }, [currentUser, setEnrollments]);
+
+    useEffect(() => {
+        if (storedCourse || !courseId) return;
+        let ignore = false;
+        coursesClient.findCourseById(courseId).then((c) => {
+            if (!ignore && c) setFetchedCourse(c);
+        });
+        return () => {
+            ignore = true;
+        };
+    }, [storedCourse, courseId]);
 
     const blocked =
         !!currentUser &&

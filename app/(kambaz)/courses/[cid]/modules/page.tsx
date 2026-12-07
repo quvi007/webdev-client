@@ -8,10 +8,12 @@ import ModuleControlButtons from "./ModuleControlButtons";
 import ModulesControls from "./ModulesControls";
 import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
 import * as client from "../../client";
+import { useIsFaculty } from "../../../account/AccountContext";
 
 export default function Modules() {
     const { cid } = useParams();
     const courseId = cid as string;
+    const isFaculty = useIsFaculty();
     const [moduleName, setModuleName] = useState("");
     const modules = useModulesStore((state) => state.modules);
     const setModules = useModulesStore((state) => state.setModules);
@@ -23,7 +25,7 @@ export default function Modules() {
             setModules(await client.findModulesForCourse(courseId));
         };
         load();
-    }, [courseId]);
+    }, [courseId, setModules]);
     const onAddModule = async () => {
         const created = await client.createModuleForCourse(courseId, {
             name: moduleName,
@@ -44,19 +46,22 @@ export default function Modules() {
                 moduleName={moduleName}
                 setModuleName={setModuleName}
                 addModule={onAddModule}
+                canEdit={isFaculty}
             />
             <ul id="wd-modules" className="m-0 list-none p-0">
                 {modules.map((module) => (
                     <Module
                         key={module._id}
                         controls={
-                            <ModuleControlButtons
-                                moduleId={module._id}
-                                deleteModule={onRemoveModule}
-                            />
+                            isFaculty ? (
+                                <ModuleControlButtons
+                                    moduleId={module._id}
+                                    deleteModule={onRemoveModule}
+                                />
+                            ) : undefined
                         }
                         title={
-                        module.editing ? (
+                        isFaculty && module.editing ? (
                             <input
                                 className="w-1/2 rounded border border-neutral-300 px-2 py-1 text-base"
                                 defaultValue={module.name}
